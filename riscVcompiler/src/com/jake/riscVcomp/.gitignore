@@ -1,0 +1,16 @@
+# Eclipse
+.classpath
+.project
+.settings/
+
+# Build outputs
+/bin/
+/out/
+/target/
+/build/
+/.gradle/
+/.idea/
+
+# Misc
+*.log
+*.iml

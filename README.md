@@ -1,6 +1,6 @@
-riscVcompiler
+# riscVcompiler
 
-A small educational RISC-V custom compiler in Java built with clear passes and friendly diagnostic feedback:
+ A small educational RISC-V custom compiler in Java built with clear passes and friendly diagnostic feedback:
 
 Scanner → Parser → Resolver → Lowering → Interpreter
 
@@ -12,8 +12,10 @@ Sections: .text, .data (layout tracked; data emission optional)
 
 Diagnostics: structured reporter (par-*, rsv-*, low-*, rt-*) with token-accurate messages
 
-Project layout
+# Project layout
+
 src/
+
     com/jake/riscVcomp/
       Main.java
       Scanner.java, Token.java, TokenType.java
@@ -29,13 +31,14 @@ src/
       Operand.java       // Reg, Imm, Mem, LabelRef
       DirectiveArg.java  // IntArg, StrArg, SymArg
   test/java/
+  
     com/jake/riscVcomp/tests/
       EndtoEndTest.java  // JUnit 5 tests
 samples/
   example.s
 README.md
 
-Quick start
+# Quick start
 Prereqs
 
 JDK 17+
@@ -48,26 +51,24 @@ Right-click Main.java → Run As → Java Application.
 
 Program arguments: path to a .s file (e.g., samples/print55.s).
 
-Build & run (command line, plain javac)
-# from repo root
+Build & run (command line, plain javac) from repo root
 find src/main/java -name "*.java" > sources.txt
 javac @sources.txt -d out
 
-# run a sample
+# Running a sample
 java -cp out com.jake.riscVcomp.Main samples/example.s
 
 Run tests
 
 Eclipse: Right-click EndtoEndTest.java → Run As → JUnit Test.
 
-Console (optional):
-
-# download junit-platform-console-standalone.jar to lib/
+# Download junit-platform-console-standalone.jar to lib/
 find src/main/java src/test/java -name "*.java" > sources.txt
 javac -cp lib/junit-platform-console-standalone.jar @sources.txt -d out
 java -jar lib/junit-platform-console-standalone.jar -cp out --scan-classpath
 
-Samples
+# Samples
+These samples were pasted originally in Example.s
 samples/print55.s
 .text
 _start:
@@ -97,21 +98,19 @@ Output: 0
 
 (RARS compatibility is supported optionally: a7=10 as an alias for exit.)
 
-Architecture (passes)
-source.s
-  ↓ scan                (Scanner, Token, TokenType)         par-*
-tokens
-  ↓ parse               (Parser, AST: Program/Line/Operand)
-AST
-  ↓ resolve/layout      (Resolver: PCs, symbols, sections)  rsv-*
-layout + AST
-  ↓ lowering/binding    (Lowering: pseudos, label→offset)   low-*
-lowered insns
-  ↓ execute             (Interpreter, Cpu, Memory)          rt-*
-program output
+## Architecture
+
+Pipeline of passes, each with a single responsibility:
+
+1. **Scanner** → tokens  
+2. **Parser** → AST (`Program` of `Line`: `Label` | `Directive` | `Instruction`)  
+3. **Resolver** → section PCs + symbol table (addresses), entry point  
+4. **Lowering** → expand pseudos, bind labels to immediates (final addresses)  
+5. **Interpreter** → execute lowered instructions on `Cpu` + `Memory`
 
 
-Key choices
+
+# Key choices
 
 Two-pass lowering: expand pseudos & assign final PCs, then bind label refs using final addresses.
 
@@ -119,8 +118,7 @@ Interpreter PC policy: pre-increment pc += 4; taken branches/jumps do pc += off 
 
 x0 enforcement: cpu.x[0] = 0 after every instruction.
 
-ISA support
-Base RV32I
+# Base RV32I
 
 Arithmetic: ADD, ADDI, SUB
 
@@ -130,7 +128,7 @@ Load/Store: LW, SW
 
 Upper/PC-relative: LUI, AUIPC
 
-Pseudos
+# Pseudos
 
 LI rd, imm → LUI rd, hi20(imm) + ADDI rd, rd, lo12(imm)
 
@@ -144,23 +142,23 @@ BNEZ rs, label → BNE rs, x0, off
 
 J label → JAL x0, off
 
-Optional RV32M
+# Optional RV32M
 
 MUL, MULH, MULHU, MULHSU, DIV, DIVU, REM, REMU
 
-Syscalls (ECALL)
+# Syscalls (ECALL)
 
 Default Linux-style mini-ABI, with optional RARS aliases:
 
 a7	Action	Notes
-1	print_int	prints decimal a0
-2	print_char	prints low byte of a0
-3	print_str	NUL-terminated string at address a0
-93	exit	stop interpreter
-10	exit (alias)	Optional: RARS/MARS compatibility
-11	print_char	Optional alias
-4	print_str	Optional alias
-Diagnostics
+1. 1	print_int	prints decimal a0
+2. 2	print_char	prints low byte of a0
+3. 3	print_str	NUL-terminated string at address a0
+4. 93	exit	stop interpreter
+5. 10	exit (alias)	Optional: RARS/MARS compatibility
+6. 11	print_char	Optional alias
+7. 4	print_str	Optional alias
+# Diagnostics
 
 Emitted via Reporter and printed by DiagPrinter. Each diagnostic has code, message, and a precise token location; some include related notes (e.g., first definition for duplicates).
 
@@ -174,7 +172,7 @@ Runtime (optional): rt-misaligned-lw/sw, rt-ecall-unknown, rt-mext-disabled
 
 Driver behavior: Main runs each pass; if errors exist, it prints diagnostics and exits non-zero after that pass.
 
-Testing (JUnit 5)
+# Testing (JUnit 5)
 
 End-to-end tests with preemptive 2s timeouts (to catch hangs):
 
@@ -190,7 +188,7 @@ Syscalls: unknownEcallErrors, rarsStyleExit10IsAccepted
 
 RV32M (if enabled): mulPrintsProduct, divSignedAndRemSigned, divByZeroBehaviors, divOverflowCase
 
-Known limitations / future work
+# Known limitations / future work
 
 No machine-code emitter / ELF—interpreter execution only.
 
@@ -200,9 +198,9 @@ No synthesized long-branches (out-of-range branches report low-offset-range).
 
 Minimal syscall set (expand as needed).
 
-How to grade / demo (suggested flow)
+# How to demo (suggested flow)
 
-Happy path: run samples/print55.s and samples/countdown.s.
+Happy path: run samples/example.s.
 
 Parser error: missing ) in LW to show par-error.
 
@@ -214,10 +212,10 @@ Runtime: misaligned LW or unknown ECALL.
 
 Run tests: show green bar.
 
-License
+# License
 
 WIT
 
-Author
+# Author
 
 Jake Dumas — com.jake.riscVcomp (“riscVcompiler”).
